@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日記・家計アプリ</title>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#3b82f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<style>
+body{font-family:system-ui;background:#f4f6f8;margin:0;padding:10px}
+h1,h2{margin:10px 0}
+.section{background:#fff;padding:10px;border-radius:10px;margin-bottom:15px}
+button{padding:6px 10px;margin:3px;border-radius:6px;border:none;background:#3b82f6;color:#fff}
+button.green{background:#22c55e}
+button.red{background:#ef4444}
+input,textarea{width:100%;padding:6px;margin:5px 0}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{padding:6px;border-radius:6px;text-align:center;background:#e5e7eb;cursor:pointer;user-select:none}
+.checked{background:#22c55e;color:#fff}
+.memo-row{display:flex;gap:5px}
+.memo-row textarea{flex:1}
+.small{font-size:12px;color:#555}
+
+.sun{background:#fee2e2!important}
+.sat{background:#e0f2fe!important}
+.holiday{background:#fde68a!important}
+.inline-del{background:#ef4444;font-size:12px;padding:3px 6px}
+.month-summary{font-size:14px;margin-top:4px}
+.logline{font-size:13px;line-height:1.5}
+
+.today{
+  border:2px solid #ef4444;
+  font-weight:bold;
+  box-shadow:0 0 0 2px rgba(239,68,68,0.15) inset;
+}
+.calendar{margin-bottom:12px}
+
+/* 過去日編集中の背景 */
+body.past-edit{background:#eef1f5}
+
+/* ===== 設定ボタン ===== */
+#settingBtn{
+  width:auto;height:auto;border-radius:8px;background:#6366f1;color:#fff;
+  font-size:16px;padding:6px 12px;margin-left:8px;display:inline-block;
+}
+
+/* ===== 設定パネル ===== */
+#settingPanel{
+  position:fixed;left:50%;bottom:90px;transform:translateX(-50%);
+  width:280px;background:#fff;border-radius:14px;padding:14px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.35);
+  z-index:10001;display:none;
+}
+.setRow{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+
+/* ===== 上部：支払いバッジ表示（タイトル付近） ===== */
+#topPaidBadges, #topMiscBadges{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+  margin:6px 0 10px;
+}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 8px;
+  border-radius:999px;
+  font-size:12px;
+  line-height:1;
+  border:1px solid rgba(0,0,0,0.12);
+  background:#f3f4f6;
+  color:#111827;
+  user-select:none;
+}
+.badge.ok{
+  background:#dcfce7;
+  border-color:rgba(34,197,94,0.45);
+  color:#14532d;
+  font-weight:700;
+}
+.badge.ng{
+  background:#fee2e2;
+  border-color:rgba(239,68,68,0.45);
+  color:#7f1d1d;
+  font-weight:700;
+}
+.badge.neu{
+  background:#e0f2fe;
+  border-color:rgba(59,130,246,0.35);
+  color:#0c4a6e;
+  font-weight:700;
+}
+.badge .dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:currentColor;
+  opacity:0.9;
+}
+
+/* ===== 下メモバー（常時表示）===== */
+#bottomMemoBar{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  height:72px;
+  background:#ffffff;
+  border-top:2px solid rgba(0,0,0,0.12);
+  box-shadow:0 -6px 18px rgba(0,0,0,0.12);
+  z-index:20000;
+  display:flex;
+  gap:8px;
+  padding:8px;
+  box-sizing:border-box;
+  overscroll-behavior:contain;
+}
+#bottomMemoInput{
+  flex:1;
+  resize:none;
+  border:1px solid rgba(0,0,0,0.18);
+  border-radius:10px;
+  padding:8px;
+  font-size:14px;
+  outline:none;
+  margin:0;
+}
+#bottomMemoFullBtn{
+  width:76px;
+  border:none;
+  border-radius:12px;
+  background:#3b82f6;
+  color:#fff;
+  font-weight:700;
+  font-size:14px;
+  margin:0;
+}
+
+/* 下バー分だけ本文が隠れないように余白 */
+.page-bottom-pad{
+  height:86px;
+}
+
+/* ===== 全面メモ（オーバーレイ）===== */
+#fullMemoOverlay{
+  position:fixed;
+  inset:0;
+  background:#ffffff;
+  z-index:999999;
+  display:none;
+  flex-direction:column;
+}
+#fullMemoHeader{
+  height:52px;
+  background:#3b82f6;
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 12px;
+  font-weight:700;
+  box-sizing:border-box;
+}
+#fullMemoHeader .title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+#fullMemoCloseBtn{
+  background:#ef4444;
+  color:#fff;
+  border:none;
+  border-radius:10px;
+  padding:6px 12px;
+  font-size:16px;
+  margin:0;
+}
+#fullMemoInput{
+  flex:1;
+  border:none;
+  outline:none;
+  padding:12px;
+  font-size:16px;
+  resize:none;
+  margin:0;
+  box-sizing:border-box;
+}
+
+/* ===== ダーク時の下バー見やすさ ===== */
+body.dark #bottomMemoBar{background:#1e293b;border-top:2px solid rgba(255,255,255,0.12)}
+body.dark #bottomMemoInput{background:#0f172a;color:#e5e7eb;border:1px solid rgba(255,255,255,0.18)}
+body.dark #fullMemoOverlay{background:#0f172a}
+body.dark #fullMemoInput{background:#0f172a;color:#e5e7eb}
+body.dark .badge{border-color:rgba(255,255,255,0.16)}
+/* ===== ダーク時：文字が見えない問題 修正 ===== */
+body.dark { color:#e5e7eb; }
+body.dark .small { color:#cbd5e1; }
+
+/* section内のテキスト */
+body.dark .section { color:#e5e7eb; }
+
+/* 入力欄（重要） */
+body.dark input,
+body.dark textarea{
+  background:#0f172a;
+  color:#e5e7eb;
+  border:1px solid rgba(255,255,255,0.18);
+}
+
+/* カレンダー数字 */
+body.dark .day{ color:#0f172a; } /* 日付セルは淡色背景なので黒寄り */
+body.dark .checked{ color:#ffffff; }
+
+/* 月タイトルとか */
+body.dark #monthLabel{ color:#e5e7eb; }
+body.dark #editDateLabel{ color:#cbd5e1; }
+body.dark #topPaidBadges .badge{ color:#111827; } /* バッジ背景が明るいので黒文字 */
+body.dark #topMiscBadges .badge{ color:#111827; }
+</style>
+</head>
+
+<body>
+<h1 id="titleH1">📘 日記・家計アプリ</h1>
+<div id="editDateLabel" class="small" style="margin-bottom:4px;"></div>
+
+<!-- ★ ここに「家賃などの支払いチェック表示」を出す -->
+<div id="topPaidBadges" class="small"></div>
+
+<!-- ★ ここに「雑費（買い物）チェック表示」を出す -->
+<div id="topMiscBadges" class="small"></div>
+
+<!-- 操作 -->
+<div class="section">
+  <button class="red" onclick="clearTodayAll()">🧹 今日をオールクリア</button>
+  <button class="green" onclick="manualSaveToday()">💾 保存（ファイル保存）</button>
+  <div id="settingBtn">⚙</div>
+  <div class="small">※「保存」はバックアップJSONを書き出します（復元も可能）</div>
+  <div class="small">※自動バックアップ（勝手にダウンロード）は停止しました</div>
+</div>
+
+<!-- 日記 -->
+<div class="section">
+  <h2>📝 日記</h2>
+  <div id="diaryButtons"></div>
+  <textarea id="diary" rows="4" oninput="autoSaveDiary()"></textarea>
+  <br>
+  <button onclick="saveDiary()">保存</button>
+  <button class="red" onclick="clearDiary()">🗑 日記クリア</button>
+
+  <h3 class="small">日記カスタム</h3>
+  <input id="newDiaryBtn" placeholder="ボタン名">
+  <button onclick="addDiaryButton()">追加</button>
+</div>
+
+<!-- 変動費 -->
+<div class="section">
+  <h2>💰 変動費</h2>
+  <div id="costButtons"></div>
+
+  <input id="costName" placeholder="カテゴリ">
+  <input id="costValue" placeholder="金額">
+  <button onclick="addCostButton()">追加</button>
+  <button class="red" onclick="clearTodayCosts()">🧹 今日の変動費をクリア</button>
+  <div id="costLog"></div>
+</div>
+
+<!-- ★ 雑費（買い物チェック） -->
+<div class="section">
+  <h2>🧻 雑費（買い物チェック）</h2>
+  <div class="small">チェックを付けると「買った」扱い。上のバッジにも表示されます。</div>
+  <div id="miscButtons"></div>
+  <input id="miscName" placeholder="例：トイレットペーパー / 洗剤 / ゴミ袋">
+  <button onclick="addMiscItem()">追加</button>
+  <button class="red" onclick="clearMiscChecks()">🧹 チェックを全解除</button>
+</div>
+
+<!-- 固定費 -->
+<div class="section">
+  <h2>🏠 固定費</h2>
+  <div id="fixedButtons"></div>
+
+  <input id="fixedName" placeholder="固定費名">
+  <input id="fixedValue" placeholder="金額">
+  <button onclick="addFixedButton()">追加</button>
+  <button class="red" onclick="clearTodayFixed()">🧹 固定費をクリア</button>
+
+  <div id="fixedLog" class="logline"></div>
+  <p>合計: <span id="fixedTotal">0</span> 円</p>
+  <div id="fixedStatusBox" class="small" style="margin-top:8px;"></div>
+</div>
+
+<!-- カレンダー -->
+<div class="section">
+  <button onclick="moveMonth(-1)">◀</button>
+  <button onclick="moveMonth(1)">▶</button>
+  <h2 id="monthLabel">📅</h2>
+  <div class="calendar" id="calendar"></div>
+</div>
+
+<!-- グラフ -->
+<div class="section">
+  <h2>📊 月次グラフ</h2>
+  <canvas id="chart" width="260" height="180"></canvas>
+</div>
+
+<!-- メモ（リスト） -->
+<div class="section">
+  <h2>🗒 メモ</h2>
+  <div id="memos"></div>
+  <button onclick="addMemo()">＋ メモ追加</button>
+</div>
+
+<!-- CSV -->
+<div class="section">
+  <button onclick="exportCSV()">📤 CSV出力</button>
+</div>
+
+<!-- ページ下余白（下メモバーに隠れないように） -->
+<div class="page-bottom-pad"></div>
+
+<!-- ===== 下メモバー ===== -->
+<div id="bottomMemoBar" aria-label="下メモバー">
+  <textarea id="bottomMemoInput" placeholder="下メモ（自動保存）"></textarea>
+  <button id="bottomMemoFullBtn" type="button">全面</button>
+</div>
+
+<!-- ===== 全面メモ ===== -->
+<div id="fullMemoOverlay" aria-label="全面メモ">
+  <div id="fullMemoHeader">
+    <div class="title">📝 全面メモ</div>
+    <button id="fullMemoCloseBtn" type="button">×</button>
+  </div>
+  <textarea id="fullMemoInput" placeholder="ここにメモ…（自動保存）"></textarea>
+</div>
+
+<!-- 設定パネル -->
+<div id="settingPanel">
+  <h3>テーマ設定</h3>
+
+  <div class="setRow">
+    プリセット
+    <select id="themeSelect">
+      <option value="light">ライト</option>
+      <option value="dark">ダーク</option>
+      <option value="green">グリーン</option>
+      <option value="pink">ピンク</option>
+    </select>
+  </div>
+
+  <div class="setRow">
+    アプリ背景
+    <input type="color" id="appBgColor">
+  </div>
+
+  <div class="setRow">
+    下メモ背景
+    <input type="color" id="bottomMemoColor">
+  </div>
+
+  <hr>
+
+  <h3>バックアップ復元</h3>
+  <input type="file" id="restoreFile" accept="application/json">
+  <button id="restoreBtn" class="green" type="button">復元する</button>
+  <div class="small">※復元は appData を上書きします</div>
+
+  <hr>
+
+  <button id="closeSetting" class="red" type="button">閉じる</button>
+</div>
+
+<script>
+/* ===============================
+   基本
+=============================== */
+let current = new Date();
+
+function pad2(n){ return String(n).padStart(2,"0"); }
+function localDateKey(d){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+function localMonthKey(d){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`;
+}
+const todayKey = ()=> localDateKey(current);
+const monthKey = ()=> localMonthKey(current);
+
+let data = JSON.parse(localStorage.getItem("appData")||"{}");
+data._paidStatus ??= {};
+data._monthly ??= {};
+data.diaryBtns ??= [];
+data.costBtns ??= [];
+data.fixedBtns ??= [];
+data._globalMemo ??= [""];
+
+/* ★ 雑費（買い物チェック） */
+data.miscBtns ??= [];          // 例：["トイレットペーパー","洗剤"]
+data._miscStatus ??= {};       // 例：{ "トイレットペーパー": true }
+
+function ensureToday(){
+  const k = todayKey();
+  data[k] ??= {costs:[], fixed:{}, memos:[]};
+  data[k].costs ??= [];
+  data[k].fixed ??= {};
+  data[k].memos ??= [];
+  return k;
+}
+
+function recomputeMonthly(mk){
+  let costSum=0, fixedSum=0;
+  Object.keys(data)
+    .filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k) && k.slice(0,7)===mk)
+    .forEach(k=>{
+      const d=data[k]||{};
+      (d.costs||[]).forEach(c=> costSum += (+c.v||0));
+      Object.values(d.fixed||{}).forEach(v=> fixedSum += (+v||0));
+    });
+  data._monthly[mk] = {...(data._monthly[mk]||{}), cost:costSum, fixed:fixedSum};
+}
+
+/* ===============================
+   ★ タイトル付近：家賃などの支払いバッジ表示
+=============================== */
+function isImportantFixedName(name){
+  const s=String(name||"");
+  const keys=["家賃","住宅","電気","ガス","水道","ネット","WiFi","wifi","光","保険","携帯","スマホ","通信","NHK","サブスク","駐車","駐輪","ローン"];
+  return keys.some(k=>s.toLowerCase().includes(String(k).toLowerCase()));
+}
+function renderTopPaidBadges(){
+  const box=document.getElementById("topPaidBadges");
+  if(!box) return;
+
+  const mk=monthKey();
+  const paidMap=(data._paidStatus && data._paidStatus[mk]) ? data._paidStatus[mk] : {};
+  const all = (data.fixedBtns||[]).map(f=>String(f.n||"")).filter(Boolean);
+
+  if(!all.length){
+    box.innerHTML = `<span class="small">（固定費ボタンが未登録：家賃などを固定費に追加してね）</span>`;
+    return;
+  }
+
+  let paidCount=0;
+  all.forEach(n=>{ if(!!paidMap[n]) paidCount++; });
+
+  const important = all.filter(n=>isImportantFixedName(n));
+  const others = all.filter(n=>!isImportantFixedName(n));
+
+  const displayList = [...important, ...others].slice(0,8);
+
+  let html = "";
+  const allCount=all.length;
+  const statusCls = (paidCount===allCount) ? "ok" : (paidCount===0 ? "ng" : "neu");
+  html += `<span class="badge ${statusCls}"><span class="dot"></span>今月：${paidCount}/${allCount} 支払済</span>`;
+
+  displayList.forEach(n=>{
+    const paid = !!paidMap[n];
+    const cls = paid ? "ok" : "ng";
+    const mark = paid ? "✔" : "□";
+    html += `<span class="badge ${cls}"><span class="dot"></span>${mark} ${escapeHtml(n)}</span>`;
+  });
+
+  if(!important.length){
+    html += `<span class="badge neu"><span class="dot"></span>家賃など（重要固定費）の名前を固定費に入れると上に出る</span>`;
+  }
+
+  box.innerHTML = html;
+}
+
+/* ===============================
+   ★ タイトル付近：雑費（買い物）チェックバッジ表示
+=============================== */
+function renderTopMiscBadges(){
+  const box=document.getElementById("topMiscBadges");
+  if(!box) return;
+
+  const all = (data.miscBtns||[]).map(s=>String(s||"")).filter(Boolean);
+  if(!all.length){
+    box.innerHTML = `<span class="small">（雑費チェックが未登録：トイレットペーパー等を追加してね）</span>`;
+    return;
+  }
+
+  let done=0;
+  all.forEach(n=>{ if(!!data._miscStatus?.[n]) done++; });
+
+  const statusCls = (done===all.length) ? "ok" : (done===0 ? "ng" : "neu");
+  let html = "";
+  html += `<span class="badge ${statusCls}"><span class="dot"></span>雑費チェック：${done}/${all.length} 済</span>`;
+
+  const displayList = all.slice(0,10);
+  displayList.forEach(n=>{
+    const checked = !!data._miscStatus?.[n];
+    const cls = checked ? "ok" : "ng";
+    const mark = checked ? "✔" : "□";
+    html += `<span class="badge ${cls}"><span class="dot"></span>${mark} ${escapeHtml(n)}</span>`;
+  });
+
+  box.innerHTML = html;
+}
+
+/* ===============================
+   日記
+=============================== */
+function saveDiary(){
+  const k=ensureToday();
+  data[k].diary = diary.value;
+  save();
+}
+function clearDiary(){
+  diary.value="";
+  saveDiary();
+}
+function addDiaryButton(){
+  const n=newDiaryBtn.value.trim();
+  if(!n) return;
+  data.diaryBtns.push(n);
+  newDiaryBtn.value="";
+  renderDiaryButtons();
+  save();
+}
+function renderDiaryButtons(){
+  diaryButtons.innerHTML="";
+  data.diaryBtns.forEach((n,i)=>{
+    const b=document.createElement("button");
+    b.textContent=n;
+    b.onclick=()=>{
+      diary.value += `\n【${n}】`;
+      saveDiary();
+    };
+
+    const d=document.createElement("button");
+    d.textContent="🗑";
+    d.className="inline-del";
+    d.onclick=()=>{ data.diaryBtns.splice(i,1); renderDiaryButtons(); save(); };
+    diaryButtons.append(b,d);
+  });
+}
+function autoSaveDiary(){
+  const k=ensureToday();
+  data[k].diary = diary.value;
+  localStorage.setItem("appData", JSON.stringify(data));
+}
+
+/* ===============================
+   変動費
+=============================== */
+function addCostButton(){
+  const n=costName.value.trim();
+  const v=+costValue.value;
+  if(!n || !v) return;
+  data.costBtns.push({n,v});
+  costName.value="";
+  costValue.value="";
+  renderCostButtons();
+  save();
+}
+function renderCostButtons(){
+  costButtons.innerHTML="";
+  data.costBtns.forEach((c,i)=>{
+    const b=document.createElement("button");
+    b.textContent=c.n;
+    b.onclick=()=>{
+      const k=ensureToday();
+      data[k].costs.push({name:c.n, v:c.v});
+      save();
+    };
+
+    const d=document.createElement("button");
+    d.textContent="🗑";
+    d.className="inline-del";
+    d.onclick=()=>{ data.costBtns.splice(i,1); renderCostButtons(); save(); };
+    costButtons.append(b,d);
+  });
+}
+function renderCosts(){
+  const k=todayKey();
+  let sum=0;
+  costLog.innerHTML="";
+  ((data[k]?.costs)||[]).forEach(c=>{
+    const vv=+c.v||0;
+    sum+=vv;
+    costLog.innerHTML+=`<div class="logline">${escapeHtml(c.name)}:${vv}円</div>`;
+  });
+  recomputeMonthly(monthKey());
+  costLog.innerHTML+=`<b>合計:${sum}円</b>`;
+}
+function clearTodayCosts(){
+  const k=todayKey();
+  if(!data[k]) return;
+  if(!confirm("今日の変動費をすべて削除しますか？")) return;
+  data[k].costs=[];
+  save();
+}
+
+/* ===============================
+   ★ 雑費（買い物チェック）
+=============================== */
+function addMiscItem(){
+  const n=(document.getElementById("miscName")?.value||"").trim();
+  if(!n) return;
+  if(data.miscBtns.includes(n)){
+    showSaveToast("⚠ すでにあります");
+    return;
+  }
+  data.miscBtns.push(n);
+  document.getElementById("miscName").value="";
+  renderMisc();
+  save(true);
+}
+function toggleMisc(name){
+  if(!name) return;
+  data._miscStatus ??= {};
+  if(data._miscStatus[name]) delete data._miscStatus[name];
+  else data._miscStatus[name]=true;
+  localStorage.setItem("appData", JSON.stringify(data));
+  renderMisc();
+  renderTopMiscBadges();
+}
+function deleteMisc(name){
+  if(!name) return;
+  data.miscBtns = (data.miscBtns||[]).filter(x=>x!==name);
+  if(data._miscStatus && data._miscStatus[name]) delete data._miscStatus[name];
+  save(true);
+}
+function clearMiscChecks(){
+  if(!confirm("雑費チェックを全解除しますか？")) return;
+  data._miscStatus = {};
+  save(true);
+}
+function renderMisc(){
+  const box=document.getElementById("miscButtons");
+  if(!box) return;
+  box.innerHTML="";
+
+  const all=(data.miscBtns||[]).map(s=>String(s||"")).filter(Boolean);
+  if(!all.length){
+    box.innerHTML = `<div class="small">（まだ未登録）</div>`;
+    return;
+  }
+
+  all.forEach(name=>{
+    const paid = !!data._miscStatus?.[name];
+    const b=document.createElement("button");
+    b.textContent = (paid ? "✔ " : "□ ") + name;
+    b.style.background = paid ? "#22c55e" : "#e5e7eb";
+    b.style.color = paid ? "#fff" : "#000";
+    b.style.border = "none";
+    b.style.borderRadius = "10px";
+    b.onclick = ()=> toggleMisc(name);
+
+    const d=document.createElement("button");
+    d.textContent="🗑";
+    d.className="inline-del";
+    d.onclick=()=> deleteMisc(name);
+
+    box.appendChild(b);
+    box.appendChild(d);
+  });
+}
+
+/* ===============================
+   固定費
+=============================== */
+function addFixedButton(){
+  const n=fixedName.value.trim();
+  const v=+fixedValue.value;
+  if(!n || !v) return;
+  data.fixedBtns.push({n,v});
+  fixedName.value="";
+  fixedValue.value="";
+  renderFixed();
+  save();
+}
+function renderFixed(){
+  const k=todayKey();
+  fixedButtons.innerHTML="";
+  let sum=0;
+
+  data.fixedBtns.forEach((f,i)=>{
+    const b=document.createElement("button");
+    b.textContent=f.n;
+    b.onclick=()=>{
+      const kk=ensureToday();
+      data[kk].fixed[f.n]=f.v;
+      save();
+    };
+
+    const d=document.createElement("button");
+    d.textContent="🗑";
+    d.className="inline-del";
+    d.onclick=()=>{ data.fixedBtns.splice(i,1); renderFixed(); save(); };
+    fixedButtons.append(b,d);
+
+    if(data[k]?.fixed?.[f.n]) sum += f.v;
+  });
+
+  fixedTotal.textContent=sum;
+
+  const fl=document.getElementById("fixedLog");
+  if(fl){
+    fl.innerHTML="";
+    const entries=Object.entries(data[k]?.fixed||{});
+    if(entries.length){
+      entries.forEach(([name,val])=>{
+        fl.innerHTML += `<div class="logline">${escapeHtml(name)}:${(+val||0)}円</div>`;
+      });
+    }else{
+      fl.innerHTML = `<div class="small">（今日の固定費はまだありません）</div>`;
+    }
+  }
+
+  recomputeMonthly(monthKey());
+}
+function clearTodayFixed(){
+  const k=todayKey();
+  if(!data[k]) return;
+  if(!confirm("今日の固定費をすべて削除しますか？")) return;
+  data[k].fixed={};
+  save();
+}
+
+/* ===============================
+   支払いチェック（固定費）
+=============================== */
+function toggleFixedPaid(name){
+  const mk=monthKey();
+  data._paidStatus[mk] ??= {};
+  if(data._paidStatus[mk][name]) delete data._paidStatus[mk][name];
+  else data._paidStatus[mk][name]=true;
+  localStorage.setItem("appData", JSON.stringify(data));
+  renderPartial();
+}
+function renderFixedStatus(){
+  const mk=monthKey();
+  const box=document.getElementById("fixedStatusBox");
+  if(!box) return;
+
+  box.innerHTML="";
+  const title=document.createElement("div");
+  title.innerHTML="<b>📌 今月の支払い状況</b>";
+  box.appendChild(title);
+
+  (data.fixedBtns||[]).forEach(f=>{
+    const paid = !!data._paidStatus?.[mk]?.[f.n];
+
+    const row=document.createElement("div");
+    row.style.margin="3px 0";
+
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.style.background = paid ? "#22c55e" : "#e5e7eb";
+    btn.style.color = paid ? "#fff" : "#000";
+    btn.style.padding="5px 10px";
+    btn.style.borderRadius="8px";
+    btn.style.border="none";
+    btn.textContent = `${paid?'✔':'□'} ${f.n}`;
+    btn.onclick=()=>toggleFixedPaid(f.n);
+
+    row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+
+/* ===============================
+   カレンダー
+=============================== */
+function moveMonth(d){
+  current.setDate(1);
+  current.setMonth(current.getMonth()+d);
+  renderAll();
+}
+
+function isJapaneseHoliday(y,m,d){
+  const fixed = {
+    "1-1": true,"2-11": true,"4-29": true,"5-3": true,"5-4": true,"5-5": true,
+    "8-11": true,"11-3": true,"11-23": true
+  };
+  if(fixed[`${m+1}-${d}`]) return true;
+
+  const nthMonday=(month,n)=>{
+    let c=0;
+    for(let i=1;i<=31;i++){
+      const dt=new Date(y,month,i);
+      if(dt.getMonth()!==month) break;
+      if(dt.getDay()===1){
+        c++;
+        if(c===n) return i;
+      }
+    }
+  };
+  if(m===0 && d===nthMonday(0,2)) return true;
+  if(m===6 && d===nthMonday(6,3)) return true;
+  if(m===8 && d===nthMonday(8,3)) return true;
+  if(m===9 && d===nthMonday(9,2)) return true;
+
+  const vernal = Math.floor(20.8431 + 0.242194*(y-1980) - Math.floor((y-1980)/4));
+  const autumn = Math.floor(23.2488 + 0.242194*(y-1980) - Math.floor((y-1980)/4));
+  if(m===2 && d===vernal) return true;
+  if(m===8 && d===autumn) return true;
+
+  return false;
+}
+
+function renderCalendarMonth(){
+  const y=current.getFullYear(), m=current.getMonth();
+  const mk=monthKey();
+  recomputeMonthly(mk);
+
+  const sum=data._monthly[mk]||{};
+  monthLabel.innerHTML=`📅 ${y}年${m+1}月<br><span class="month-summary">固定:${sum.fixed||0}円 / 変動:${sum.cost||0}円</span>`;
+
+  calendar.innerHTML="";
+  
+  
+  
+  
+  
+  
+  ["日","月","火","水","木","金","土"].forEach(w=>{
+    calendar.innerHTML+=`<div class="small">${w}</div>`;
+  });
+
+  const firstDay=new Date(y,m,1).getDay();
+  const last=new Date(y,m+1,0).getDate();
+
+  for(let i=0;i<firstDay;i++) calendar.innerHTML+=`<div></div>`;
+
+  // ★ 今日のセルを強調（currentが今日じゃなくても「実際の今日」を赤枠）
+  const realNow = new Date();
+  const realTodayKey = `${realNow.getFullYear()}-${pad2(realNow.getMonth()+1)}-${pad2(realNow.getDate())}`;
+
+  for(let i=1;i<=last;i++){
+    const k=`${y}-${pad2(m+1)}-${pad2(i)}`;
+    let cls="day";
+    const wd=new Date(y,m,i).getDay();
+    if(wd===0) cls+=" sun";
+    if(wd===6) cls+=" sat";
+    if(isJapaneseHoliday(y,m,i)) cls+=" holiday";
+    if(data[k]) cls+=" checked";
+    if(k===realTodayKey) cls+=" today";
+
+    calendar.innerHTML+=`<div class="${cls}" data-day="${i}">${i}</div>`;
+  }
+
+  // ★ 日付クリックで編集日を切り替え
+  calendar.querySelectorAll(".day").forEach(el=>{
+    el.addEventListener("click",()=>{
+      const day = +el.getAttribute("data-day");
+      if(!day) return;
+      current = new Date(y,m,day);
+      renderPartial();
+    });
+  });
+}
+
+/* ===============================
+   グラフ
+=============================== */
+function renderChart(){
+  const ctx=document.getElementById("chart").getContext("2d");
+  ctx.clearRect(0,0,300,200);
+
+  recomputeMonthly(monthKey());
+  const m=data._monthly[monthKey()]||{};
+  const cost=m.cost||0;
+  const fixed=m.fixed||0;
+
+  const max=Math.max(cost,fixed,1);
+  const scale=120/max;
+
+  ctx.fillStyle="#3b82f6";
+  const ch=cost*scale;
+  ctx.fillRect(50,150-ch,40,ch);
+  ctx.fillStyle="#000";
+  ctx.fillText(cost+"円",50,150-ch-5);
+
+  ctx.fillStyle="#22c55e";
+  const fh=fixed*scale;
+  ctx.fillRect(130,150-fh,40,fh);
+  ctx.fillStyle="#000";
+  ctx.fillText(fixed+"円",130,150-fh-5);
+
+  ctx.fillText("変動",50,165);
+  ctx.fillText("固定",130,165);
+}
+
+/* ===============================
+   メモ（リスト）
+=============================== */
+function addMemo(){
+  data._globalMemo.push("");
+  renderMemos();
+  save();
+}
+function renderMemos(){
+  memos.innerHTML="";
+  data._globalMemo.forEach((m,i)=>{
+    const wrap=document.createElement("div");
+    wrap.className="memo-row";
+
+    const ta=document.createElement("textarea");
+    ta.value=m;
+    ta.oninput=()=>{
+      data._globalMemo[i]=ta.value;
+      localStorage.setItem("appData", JSON.stringify(data));
+    };
+
+    const copy=document.createElement("button");
+    copy.textContent="📋";
+    copy.onclick=()=> navigator.clipboard.writeText(data._globalMemo[i]||"");
+
+    const del=document.createElement("button");
+    del.className="red";
+    del.textContent="🗑";
+    del.onclick=()=>{
+      data._globalMemo.splice(i,1);
+      renderMemos();
+      save();
+    };
+
+    wrap.appendChild(ta);
+    wrap.appendChild(copy);
+    wrap.appendChild(del);
+    memos.appendChild(wrap);
+  });
+}
+
+/* ===============================
+   CSV
+=============================== */
+function exportCSV(){
+  let csv="日付,日記,変動費,固定費\n";
+  Object.keys(data)
+    .filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k))
+    .sort()
+    .forEach(k=>{
+      const d=data[k];
+      const mk=k.slice(0,7);
+      recomputeMonthly(mk);
+      csv+=`${k},"${(d.diary||"").replace(/\n/g," ")}",${data._monthly[mk]?.cost||0},${data._monthly[mk]?.fixed||0}\n`;
+    });
+
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  window.open(url);
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+
+/* ===============================
+   保存・バックアップ
+=============================== */
+function save(noCalendar){
+  localStorage.setItem("appData", JSON.stringify(data));
+  if(noCalendar){
+    renderPartial();
+  }else{
+    renderAll();
+  }
+}
+
+/* ① 手動保存＝ファイルに書き出し（復元前提） */
+function manualSaveToday(){
+  ensureToday();
+  localStorage.setItem("appData", JSON.stringify(data));
+  downloadBackupJSON();
+  showSaveToast("✔ 保存してバックアップを書き出しました");
+}
+
+function downloadBackupJSON(){
+  const d=new Date();
+  const name=`diary_backup_${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}.json`;
+  const json=JSON.stringify(data,null,2);
+  const blob=new Blob([json],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ===============================
+   クリア
+=============================== */
+function clearTodayAll(){
+  const k=todayKey();
+  const mk=monthKey();
+  if(!confirm("今日のデータを全て削除しますか？")) return;
+
+  delete data[k];
+
+  let costSum=0, fixedSum=0;
+  Object.keys(data).forEach(key=>{
+    if(!key.startsWith(mk)) return;
+    const d=data[key];
+    if(!d) return;
+    (d.costs||[]).forEach(c=> costSum+=(+c.v||0));
+    Object.values(d.fixed||{}).forEach(v=> fixedSum+=(+v||0));
+  });
+  data._monthly[mk]={cost:costSum, fixed:fixedSum};
+  localStorage.setItem("appData", JSON.stringify(data));
+  renderAll();
+}
+
+/* ===============================
+   UI補助
+=============================== */
+function renderEditDateLabel(){
+  const el=document.getElementById("editDateLabel");
+  if(!el) return;
+  const d=current;
+  const w=["日","月","火","水","木","金","土"][d.getDay()];
+  el.textContent=`🗓 編集中：${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}（${w}）`;
+}
+function applyPastEditStyle(){
+  const today=new Date(); today.setHours(0,0,0,0);
+  const cur=new Date(current); cur.setHours(0,0,0,0);
+  if(cur<today) document.body.classList.add("past-edit");
+  else document.body.classList.remove("past-edit");
+}
+function updateTitleDate(){
+  const w=["日","月","火","水","木","金","土"];
+  const d=current;
+  titleH1.textContent = `🗓 ${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${w[d.getDay()]}）`;
+}
+function showSaveToast(msg){
+  let t=document.getElementById("saveToast");
+  if(!t){
+    t=document.createElement("div");
+    t.id="saveToast";
+    t.style.position="fixed";
+    t.style.bottom="110px";
+    t.style.left="50%";
+    t.style.transform="translateX(-50%)";
+    t.style.background="#16a34a";
+    t.style.color="#fff";
+    t.style.padding="10px 18px";
+    t.style.borderRadius="12px";
+    t.style.boxShadow="0 4px 12px rgba(0,0,0,.25)";
+    t.style.zIndex="99999";
+    t.style.fontWeight="bold";
+    t.style.opacity="0";
+    t.style.transition="opacity .25s";
+    document.body.appendChild(t);
+  }
+  t.textContent=msg||"✔ 保存しました";
+  t.style.opacity="1";
+  setTimeout(()=>{ t.style.opacity="0"; },1400);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+/* ===============================
+   テーマ（プリセット＋色カスタム）
+=============================== */
+const THEMES = {
+  light:{body:"#f4f6f8", section:"#ffffff", text:"#000000", button:"#3b82f6"},
+  dark :{body:"#0f172a", section:"#1e293b", text:"#e5e7eb", button:"#2563eb"},
+  green:{body:"#ecfdf5", section:"#d1fae5", text:"#064e3b", button:"#10b981"},
+  pink :{body:"#fff1f2", section:"#ffe4e6", text:"#7f1d1d", button:"#f43f5e"}
+};
+
+function applyThemePreset(name){
+  const t=THEMES[name];
+  if(!t) return;
+
+  document.body.style.background=t.body;
+  document.body.style.color=t.text;
+  document.querySelectorAll(".section").forEach(el=>{
+    el.style.background=t.section;
+    el.style.color=t.text;
+  });
+  document.querySelectorAll("button").forEach(btn=>{
+    if(!btn.classList.contains("red")){
+      btn.style.background=t.button;
+      btn.style.color="#fff";
+    }
+  });
+
+  if(name==="dark") document.body.classList.add("dark");
+  else document.body.classList.remove("dark");
+
+  localStorage.setItem("appThemePreset", name);
+}
+
+/* カスタム色（背景と下メモ） */
+function applyCustomColors(){
+  const bg=localStorage.getItem("theme_bg");
+  if(bg) document.body.style.background=bg;
+
+  const bottom=localStorage.getItem("theme_bottomMemo");
+  if(bottom){
+    const bar=document.getElementById("bottomMemoBar");
+    if(bar) bar.style.background=bottom;
+  }
+}
+
+/* ===============================
+   下メモ（全面対応）
+=============================== */
+(function(){
+  const barInput = document.getElementById("bottomMemoInput");
+  const fullBtn  = document.getElementById("bottomMemoFullBtn");
+  const overlay  = document.getElementById("fullMemoOverlay");
+  const closeBtn = document.getElementById("fullMemoCloseBtn");
+  const fullInput= document.getElementById("fullMemoInput");
+  if(!barInput || !fullBtn || !overlay || !closeBtn || !fullInput) return;
+
+  const KEY="bottomQuickMemo";
+
+  function syncSave(v){
+    barInput.value = v;
+    fullInput.value = v;
+    localStorage.setItem(KEY, v);
+  }
+
+  const saved = localStorage.getItem(KEY) || "";
+  barInput.value = saved;
+  fullInput.value = saved;
+
+  barInput.addEventListener("input", ()=> syncSave(barInput.value));
+  fullInput.addEventListener("input", ()=> syncSave(fullInput.value));
+
+  function openFull(){
+    overlay.style.display="flex";
+    document.body.style.overflow="hidden";
+    setTimeout(()=>{ fullInput.focus(); },30);
+  }
+  function closeFull(){
+    overlay.style.display="none";
+    document.body.style.overflow="";
+  }
+
+  fullBtn.addEventListener("click", openFull);
+  closeBtn.addEventListener("click", closeFull);
+
+  overlay.addEventListener("click",(e)=>{
+    if(e.target===overlay) closeFull();
+  });
+
+  fullInput.addEventListener("focus",()=>{
+    setTimeout(()=>{ overlay.scrollTop=0; },50);
+  });
+})();
+
+/* ===============================
+   設定パネル / 復元
+=============================== */
+(function(){
+  const settingBtn=document.getElementById("settingBtn");
+  const panel=document.getElementById("settingPanel");
+  const closeBtn=document.getElementById("closeSetting");
+  const themeSelect=document.getElementById("themeSelect");
+  const bgPicker=document.getElementById("appBgColor");
+  const bottomPicker=document.getElementById("bottomMemoColor");
+  const restoreFile=document.getElementById("restoreFile");
+  const restoreBtn=document.getElementById("restoreBtn");
+
+  settingBtn.onclick=()=> panel.style.display = (panel.style.display==="block"?"none":"block");
+  closeBtn.onclick=()=> panel.style.display="none";
+
+  themeSelect.onchange=()=>{
+    applyThemePreset(themeSelect.value);
+    applyCustomColors();
+  };
+
+  bgPicker.onchange=()=>{
+    localStorage.setItem("theme_bg", bgPicker.value);
+    applyCustomColors();
+  };
+
+  bottomPicker.onchange=()=>{
+    localStorage.setItem("theme_bottomMemo", bottomPicker.value);
+    applyCustomColors();
+  };
+
+  restoreBtn.onclick=()=>{
+    const file=restoreFile.files?.[0];
+    if(!file){
+      alert("復元するJSONファイルを選んでください");
+      return;
+    }
+    if(!confirm("復元します。現在のデータは上書きされます。よろしいですか？")) return;
+
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const obj=JSON.parse(String(reader.result||""));
+        if(typeof obj!=="object" || !obj){
+          alert("JSONが不正です");
+          return;
+        }
+        data=obj;
+        data._paidStatus ??= {};
+        data._monthly ??= {};
+        data.diaryBtns ??= [];
+        data.costBtns ??= [];
+        data.fixedBtns ??= [];
+        data._globalMemo ??= [""];
+
+        data.miscBtns ??= [];
+        data._miscStatus ??= {};
+
+        localStorage.setItem("appData", JSON.stringify(data));
+        showSaveToast("✔ 復元しました");
+        panel.style.display="none";
+        renderAll();
+      }catch(e){
+        alert("復元に失敗しました（JSON形式を確認して）");
+      }
+    };
+    reader.readAsText(file,"utf-8");
+  };
+
+  window.addEventListener("load",()=>{
+    const preset=localStorage.getItem("appThemePreset")||"light";
+    themeSelect.value=preset;
+
+    const bg=localStorage.getItem("theme_bg")||"#f4f6f8";
+    const bottom=localStorage.getItem("theme_bottomMemo")||"#ffffff";
+    bgPicker.value=bg;
+    bottomPicker.value=bottom;
+  });
+})();
+
+/* ===== カレンダー以外の再描画 ===== */
+function renderPartial(){
+  diary.value = data[todayKey()]?.diary || "";
+
+  renderDiaryButtons();
+  renderCostButtons();
+  renderCosts();
+  renderMisc();         // ★ 雑費
+  renderFixed();
+  renderChart();
+  renderMemos();
+
+  renderEditDateLabel();
+  applyPastEditStyle();
+  renderFixedStatus();
+  updateTitleDate();
+
+  renderTopPaidBadges();
+  renderTopMiscBadges();
+}
+
+/* ===============================
+   renderAll
+=============================== */
+function renderAll(){
+  diary.value = data[todayKey()]?.diary || "";
+
+  renderDiaryButtons();
+  renderCostButtons();
+  renderCosts();
+  renderMisc();         // ★ 雑費
+  renderFixed();
+
+  renderCalendarMonth();
+
+  renderChart();
+  renderMemos();
+
+  renderEditDateLabel();
+  applyPastEditStyle();
+  renderFixedStatus();
+  updateTitleDate();
+
+  renderTopPaidBadges();
+  renderTopMiscBadges();
+}
+
+/* ===============================
+   起動時：今日へ固定
+=============================== */
+(function forceTodayOnBoot(){
+  const now=new Date();
+  current=new Date(now.getFullYear(), now.getMonth(), now.getDate());
+})();
+
+/* ===============================
+   起動時テーマ適用
+=============================== */
+window.addEventListener("load",()=>{
+  const preset=localStorage.getItem("appThemePreset")||"light";
+  applyThemePreset(preset);
+  applyCustomColors();
+
+  renderAll();
+
+  // ★ 勝手にバックアップダウンロードしない（呼ばない）
+  // autoBackupOncePerDay();
+});
+</script>
+
+<script>
+/* ===============================
+   PWA: Service Worker 登録
+=============================== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(reg => console.log("SW登録OK", reg.scope))
+      .catch(err => console.log("SW失敗", err));
+  });
+}
+</script>
+<script>
+/* ===============================
+   💴 家計エンジン完全追加
+   （貼り付けだけで動作）
+=============================== */
+
+/* --- 初期データ拡張 --- */
+data._income ??= {};        // 月ごとの収入
+data._savingTotal ??= 0;    // 累計貯金
+data._savingLog ??= {};     // 月末保存フラグ
+data._fixedPaidDate ??= {}; // 固定費支払日記録
+data._miscPaidDate ??= {};  // 雑費購入日記録
+
+/* ===============================
+   収入入力UI自動追加
+=============================== */
+
+(function addIncomeUI(){
+  const box=document.createElement("div");
+  box.className="section";
+  box.innerHTML=`
+    <h2>💼 収入</h2>
+    <input id="incomeInput" placeholder="今月の収入">
+    <button onclick="saveIncome()">保存</button>
+    <p>残金: <b id="liveBalance">0</b> 円</p>
+    <p>累計貯金: <b id="savingTotalView">0</b> 円</p>
+  `;
+  document.body.insertBefore(box, document.body.children[3]);
+})();
+
+/* ===============================
+   収入保存
+=============================== */
+
+function saveIncome(){
+  const mk=monthKey();
+  data._income[mk]=+document.getElementById("incomeInput").value||0;
+  save();
+}
+
+/* ===============================
+   固定費支払日記録
+=============================== */
+
+const _oldToggleFixedPaid = toggleFixedPaid;
+toggleFixedPaid = function(name){
+  const mk=monthKey();
+  data._fixedPaidDate[mk] ??= {};
+  if(data._paidStatus?.[mk]?.[name]){
+    data._fixedPaidDate[mk][name]= todayKey();
+  }
+  _oldToggleFixedPaid(name);
+};
+
+/* ===============================
+   雑費購入日記録
+=============================== */
+
+const _oldToggleMisc = toggleMisc;
+toggleMisc = function(name){
+  if(!data._miscStatus?.[name]){
+    data._miscPaidDate[name]=todayKey();
+  }
+  _oldToggleMisc(name);
+};
+
+/* ===============================
+   残金リアルタイム計算
+=============================== */
+
+function calculateBalance(){
+  const mk=monthKey();
+  const income = data._income[mk]||0;
+
+  let cost=0, fixed=0;
+
+  Object.keys(data).forEach(k=>{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    if(k.slice(0,7)!==mk) return;
+    const d=data[k];
+    (d.costs||[]).forEach(c=> cost+=+c.v||0);
+    Object.values(d.fixed||{}).forEach(v=> fixed+=+v||0);
+  });
+
+  const balance = income - cost - fixed;
+
+  const el=document.getElementById("liveBalance");
+  if(el) el.textContent=balance.toLocaleString();
+
+  const saveEl=document.getElementById("savingTotalView");
+  if(saveEl) saveEl.textContent=(data._savingTotal||0).toLocaleString();
+
+  autoMonthlySaving(balance);
+}
+
+/* ===============================
+   月末自動貯金
+=============================== */
+
+function autoMonthlySaving(balance){
+  const now=new Date();
+  const lastDay=new Date(now.getFullYear(), now.getMonth()+1,0).getDate();
+  const mk=monthKey();
+
+  if(now.getDate()===lastDay && !data._savingLog[mk]){
+    if(balance>0){
+      data._savingTotal += balance;
+    }
+    data._savingLog[mk]=true;
+    localStorage.setItem("appData", JSON.stringify(data));
+  }
+}
+
+/* ===============================
+   固定費バッジに日付表示追加
+=============================== */
+
+const _oldRenderTopPaidBadges = renderTopPaidBadges;
+renderTopPaidBadges = function(){
+  _oldRenderTopPaidBadges();
+
+  const mk=monthKey();
+  const box=document.getElementById("topPaidBadges");
+  if(!box) return;
+
+  if(data._fixedPaidDate?.[mk]){
+    Object.entries(data._fixedPaidDate[mk]).forEach(([name,date])=>{
+      box.innerHTML += `<span class="badge neu">📅 ${name}:${date}</span>`;
+    });
+  }
+};
+
+/* ===============================
+   雑費バッジに日付表示追加
+=============================== */
+
+const _oldRenderTopMiscBadges = renderTopMiscBadges;
+renderTopMiscBadges = function(){
+  _oldRenderTopMiscBadges();
+
+  const box=document.getElementById("topMiscBadges");
+  if(!box) return;
+
+  if(data._miscPaidDate){
+    Object.entries(data._miscPaidDate).forEach(([name,date])=>{
+      box.innerHTML += `<span class="badge neu">📅 ${name}:${date}</span>`;
+    });
+  }
+};
+
+/* ===============================
+   render拡張
+=============================== */
+
+const _oldRenderAll = renderAll;
+renderAll = function(){
+  _oldRenderAll();
+  calculateBalance();
+};
+
+const _oldRenderPartial = renderPartial;
+renderPartial = function(){
+  _oldRenderPartial();
+  calculateBalance();
+};
+</script>
+<script>
+/* =========================
+  ダークモード用 グラフ文字色パッチ
+  （既存コードを触らない）
+========================= */
+
+(function(){
+
+  // 元のrenderChartを保存
+  const originalRenderChart = window.renderChart;
+
+  // 上書き
+  window.renderChart = function(){
+
+    // まず元のグラフを普通に描画
+    originalRenderChart();
+
+    const canvas = document.getElementById("chart");
+    if(!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    // ダーク判定
+    const isDark = document.body.classList.contains("dark");
+
+    // ダークの時だけ再描画
+    if(!isDark) return;
+
+    // === 月データ再取得 ===
+    recomputeMonthly(monthKey());
+    const m=data._monthly[monthKey()]||{};
+    const cost=m.cost||0;
+    const fixed=m.fixed||0;
+
+    const max=Math.max(cost,fixed,1);
+    const scale=120/max;
+
+    // 白文字で上書き描画
+    ctx.fillStyle="#ffffff";
+
+    const ch=cost*scale;
+    ctx.fillText(cost+"円",50,150-ch-5);
+
+    const fh=fixed*scale;
+    ctx.fillText(fixed+"円",130,150-fh-5);
+
+    ctx.fillText("変動",50,165);
+    ctx.fillText("固定",130,165);
+  };
+
+  // テーマ変更時にも再描画
+  const oldApplyThemePreset = window.applyThemePreset;
+  window.applyThemePreset = function(name){
+    oldApplyThemePreset(name);
+    setTimeout(()=>renderChart(),50);
+  };
+
+})();
+
+
+</script>
+
+</body>
+</html>
