@@ -3,166 +3,554 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>日記・家計アプリ</title>
+<title>日記・家計 Pro｜Ledger & Diary</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Zen+Kaku+Gothic+New:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#3b82f6">
+<meta name="theme-color" content="#1e293b">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 
 <style>
-body{font-family:system-ui;background:#f4f6f8;margin:0;padding:10px}
-h1,h2{margin:10px 0}
-.section{background:#fff;padding:10px;border-radius:10px;margin-bottom:15px}
-button{padding:6px 10px;margin:3px;border-radius:6px;border:none;background:#3b82f6;color:#fff}
-button.green{background:#22c55e}
-button.red{background:#ef4444}
-input,textarea{width:100%;padding:6px;margin:5px 0}
-.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.day{padding:6px;border-radius:6px;text-align:center;background:#e5e7eb;cursor:pointer;user-select:none}
-.checked{background:#22c55e;color:#fff}
-.memo-row{display:flex;gap:5px}
-.memo-row textarea{flex:1}
-.small{font-size:12px;color:#555}
+:root{
+  --pro-bg:#e4e9f3;
+  --pro-surface:#ffffff;
+  --pro-ink:#0f172a;
+  --pro-ink-muted:#475569;
+  --pro-accent:#4f46e5;
+  --pro-accent-2:#7c3aed;
+  --pro-accent-3:#06b6d4;
+  --pro-accent-hover:#4338ca;
+  --pro-border:rgba(15,23,42,0.07);
+  --pro-glow:rgba(99,102,241,0.35);
+  --pro-shadow:0 1px 2px rgba(15,23,42,0.04),0 20px 50px -12px rgba(15,23,42,0.14);
+  --pro-radius:20px;
+  --pro-radius-sm:11px;
+  --pro-font:"DM Sans","Zen Kaku Gothic New",system-ui,sans-serif;
+  --pro-display:"Outfit","Zen Kaku Gothic New",sans-serif;
+}
 
-.sun{background:#fee2e2!important}
+*{box-sizing:border-box}
+
+@keyframes shimmerLine{
+  0%{background-position:0% 50%}
+  100%{background-position:200% 50%}
+}
+@keyframes floatGlow{
+  0%,100%{opacity:.45;transform:scale(1)}
+  50%{opacity:.85;transform:scale(1.03)}
+}
+@keyframes badgeGlow{
+  0%,100%{filter:drop-shadow(0 2px 8px rgba(251,191,36,.4))}
+  50%{filter:drop-shadow(0 4px 16px rgba(251,191,36,.65))}
+}
+
+body{
+  font-family:var(--pro-font);
+  background-color:var(--pro-bg);
+  background-image:
+    linear-gradient(rgba(99,102,241,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,102,241,.028) 1px,transparent 1px),
+    radial-gradient(ellipse 100% 70% at 95% -15%,rgba(124,58,237,.11),transparent 52%),
+    radial-gradient(ellipse 70% 55% at -5% 105%,rgba(6,182,212,.09),transparent 48%),
+    radial-gradient(ellipse 60% 40% at 45% 35%,rgba(79,70,229,.05),transparent 55%);
+  background-size:28px 28px,28px 28px,auto,auto,auto;
+  color:var(--pro-ink);
+  margin:0;
+  padding:0;
+  min-height:100vh;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ===== PRO ヘッダー ===== */
+.app-header{
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(125deg,#020617 0%,#0f172a 35%,#1e1b4b 70%,#312e81 100%);
+  color:#f8fafc;
+  padding:22px 18px 26px;
+  margin:0 0 18px;
+  border-radius:0 0 var(--pro-radius) var(--pro-radius);
+  box-shadow:
+    0 4px 6px -1px rgba(0,0,0,.15),
+    0 25px 50px -12px rgba(49,46,129,.45),
+    inset 0 1px 0 rgba(255,255,255,.06);
+}
+.app-header::before{
+  content:"";
+  position:absolute;
+  inset:-40% -20% auto -20%;
+  height:120%;
+  background:
+    radial-gradient(circle at 25% 35%,rgba(139,92,246,.35),transparent 42%),
+    radial-gradient(circle at 85% 55%,rgba(59,130,246,.25),transparent 38%);
+  animation:floatGlow 10s ease-in-out infinite;
+  pointer-events:none;
+}
+.app-header::after{
+  content:"";
+  position:absolute;
+  left:12%;
+  right:12%;
+  bottom:0;
+  height:1px;
+  background:linear-gradient(
+    90deg,
+    transparent,
+    rgba(167,139,250,.65) 22%,
+    rgba(34,211,238,.5) 50%,
+    rgba(167,139,250,.45) 78%,
+    transparent
+  );
+  background-size:200% 100%;
+  animation:shimmerLine 8s linear infinite;
+  pointer-events:none;
+}
+.header-brand{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:8px;
+}
+.edition-badge{
+  display:inline-flex;
+  align-items:center;
+  letter-spacing:0.18em;
+  font-size:9px;
+  font-weight:800;
+  font-family:var(--pro-display);
+  padding:5px 12px;
+  border-radius:999px;
+  background:linear-gradient(135deg,#fef08a 0%,#fbbf24 40%,#d97706 100%);
+  color:#422006;
+  text-transform:uppercase;
+  border:1px solid rgba(255,255,255,.35);
+  animation:badgeGlow 4s ease-in-out infinite;
+}
+.app-tagline{
+  margin:0;
+  font-size:12px;
+  font-weight:500;
+  color:rgba(248,250,252,.58);
+  letter-spacing:0.06em;
+}
+#titleH1{
+  position:relative;
+  z-index:1;
+  margin:0;
+  font-family:var(--pro-display);
+  font-size:clamp(1.45rem,4.2vw,1.85rem);
+  font-weight:800;
+  letter-spacing:-0.035em;
+  line-height:1.2;
+  text-shadow:0 2px 24px rgba(99,102,241,.25);
+  background:linear-gradient(105deg,#fff 12%,#e0e7ff 45%,#a5b4fc 88%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+#editDateLabel{
+  position:relative;
+  z-index:1;
+  margin-top:12px!important;
+  color:rgba(226,232,240,.55)!important;
+  font-size:12px!important;
+  letter-spacing:0.04em;
+}
+
+/* ===== メイン幅 ===== */
+.app-container{
+  max-width:740px;
+  margin:0 auto;
+  padding:0 16px 12px;
+}
+
+h2{
+  position:relative;
+  margin:0 0 16px;
+  padding-bottom:10px;
+  font-family:var(--pro-display);
+  font-size:1.12rem;
+  font-weight:700;
+  letter-spacing:-0.03em;
+  color:var(--pro-ink);
+}
+h2::after{
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:0;
+  width:min(100%,200px);
+  height:3px;
+  border-radius:3px;
+  background:linear-gradient(90deg,var(--pro-accent),var(--pro-accent-2) 45%,var(--pro-accent-3));
+  opacity:.9;
+}
+h3.small{margin-top:14px}
+
+.section{
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(165deg,#ffffff 0%,#fafbff 55%,#f4f6fb 100%);
+  padding:20px 18px;
+  border-radius:var(--pro-radius);
+  margin-bottom:15px;
+  border:1px solid var(--pro-border);
+  box-shadow:var(--pro-shadow);
+  transition:transform .25s ease,box-shadow .25s ease,border-color .2s ease;
+}
+.section::before{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;
+  height:4px;
+  background:linear-gradient(90deg,var(--pro-accent),var(--pro-accent-2),var(--pro-accent-3));
+  opacity:.55;
+  pointer-events:none;
+}
+.section:hover{
+  transform:translateY(-2px);
+  box-shadow:0 24px 56px -14px rgba(15,23,42,.12),0 8px 24px -8px rgba(79,70,229,.12);
+  border-color:rgba(99,102,241,.15);
+}
+.section:hover::before{opacity:.85}
+
+button{
+  position:relative;
+  overflow:hidden;
+  padding:11px 16px;
+  margin:4px 6px 4px 0;
+  border-radius:var(--pro-radius-sm);
+  border:none;
+  background:linear-gradient(165deg,#6366f1,var(--pro-accent) 40%,#4338ca);
+  color:#fff;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:.01em;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(79,70,229,.22),inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .12s ease,box-shadow .18s ease,filter .15s ease;
+}
+button::after{
+  content:"";
+  position:absolute;
+  inset:-50% -40%;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.18) 49%,transparent 60%);
+  transform:translateX(-100%);
+  transition:transform .45s ease;
+  pointer-events:none;
+}
+button:hover::after{transform:translateX(100%)}
+button:hover{
+  filter:brightness(1.05);
+  box-shadow:0 8px 28px rgba(79,70,229,.35),inset 0 1px 0 rgba(255,255,255,.15);
+}
+button:active{transform:scale(.97)}
+button.green{
+  background:linear-gradient(165deg,#34d399,#16a34a 50%,#15803d);
+  box-shadow:0 2px 10px rgba(22,163,74,.28),inset 0 1px 0 rgba(255,255,255,.12);
+}
+button.green:hover{box-shadow:0 8px 26px rgba(22,163,74,.38)}
+button.red{
+  background:linear-gradient(165deg,#fb923c,#ef4444 45%,#dc2626);
+  box-shadow:0 2px 10px rgba(239,68,68,.26),inset 0 1px 0 rgba(255,255,255,.12);
+}
+button.red:hover{box-shadow:0 8px 26px rgba(239,68,68,.35)}
+
+/* 変動費：レシート読み取り（親の shimmer / overflow で隠れないよう明示） */
+.receipt-scan-wrap{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  overflow:visible!important;
+}
+.receipt-scan-wrap > button[type="button"]{
+  display:block!important;
+  width:100%;
+  visibility:visible!important;
+  opacity:1!important;
+  margin:6px 0 8px 0!important;
+  box-sizing:border-box;
+  position:relative;
+  isolation:isolate;
+  z-index:1;
+}
+.receipt-scan-wrap > button[type="button"]::after{z-index:-1}
+
+input,textarea{
+  width:100%;
+  padding:12px 14px;
+  margin:6px 0;
+  border-radius:var(--pro-radius-sm);
+  border:1px solid rgba(15,23,42,.09);
+  background:rgba(248,250,252,.95);
+  font-family:inherit;
+  font-size:14px;
+  color:var(--pro-ink);
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+input:focus,textarea:focus{
+  outline:none;
+  border-color:rgba(124,58,237,.42);
+  box-shadow:
+    0 0 0 3px rgba(99,102,241,.12),
+    0 12px 32px -10px rgba(79,70,229,.22);
+  background:#fff;
+}
+
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{
+  padding:11px 4px;
+  border-radius:12px;
+  text-align:center;
+  background:linear-gradient(180deg,#f8fafc,#f1f5f9);
+  cursor:pointer;
+  user-select:none;
+  font-weight:600;
+  font-family:var(--pro-display);
+  font-size:13px;
+  border:1px solid rgba(15,23,42,.06);
+  box-shadow:0 1px 3px rgba(15,23,42,.06);
+  transition:background .18s ease,transform .14s ease,box-shadow .18s ease;
+}
+.day:hover{
+  background:linear-gradient(180deg,#fff,#e9eef5);
+  transform:translateY(-1px);
+  box-shadow:0 6px 16px -4px rgba(15,23,42,.1);
+}
+.checked{
+  background:linear-gradient(165deg,#4ade80,#16a34a 45%,#15803d)!important;
+  color:#fff!important;
+  border-color:rgba(22,163,74,.45);
+  box-shadow:0 6px 18px -4px rgba(22,163,74,.4),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.memo-row{display:flex;gap:8px;align-items:stretch}
+.memo-row textarea{flex:1}
+.small{font-size:12px;color:var(--pro-ink-muted);line-height:1.55}
+
+.sun{background:#fce7f3!important}
 .sat{background:#e0f2fe!important}
-.holiday{background:#fde68a!important}
-.inline-del{background:#ef4444;font-size:12px;padding:3px 6px}
-.month-summary{font-size:14px;margin-top:4px}
-.logline{font-size:13px;line-height:1.5}
+.holiday{background:#fef9c3!important}
+.inline-del{background:#ef4444;font-size:12px;padding:4px 8px;border-radius:8px;margin:4px 0}
+.month-summary{font-size:14px;margin-top:4px;font-weight:500}
+.logline{font-size:13px;line-height:1.55;color:var(--pro-ink-muted)}
 
 .today{
-  border:2px solid #ef4444;
-  font-weight:bold;
-  box-shadow:0 0 0 2px rgba(239,68,68,0.15) inset;
+  border:2px solid transparent;
+  background:
+    linear-gradient(180deg,#fff8f9,#fdeff2) padding-box,
+    linear-gradient(135deg,#f43f5e,#ec4899,#a855f7) border-box;
+  font-weight:800;
+  box-shadow:
+    0 0 0 1px rgba(244,63,94,.12) inset,
+    0 8px 20px -6px rgba(236,72,153,.28);
 }
-.calendar{margin-bottom:12px}
+.calendar{margin-bottom:16px}
 
-/* 過去日編集中の背景 */
-body.past-edit{background:#eef1f5}
+#monthLabel{
+  font-family:var(--pro-display);
+  letter-spacing:-.03em;
+  font-size:1.2rem;
+}
+#chart{
+  display:block;
+  margin:14px auto 0;
+  width:260px;
+  height:180px;
+  max-width:100%;
+  border-radius:18px;
+  background:linear-gradient(145deg,#f8fafc,#eef2ff);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.95),
+    0 16px 48px -14px rgba(79,70,229,.26),
+    0 2px 8px rgba(15,23,42,.06);
+}
 
-/* ===== 設定ボタン ===== */
+body.past-edit{
+  background:
+    radial-gradient(ellipse at 70% -10%,rgba(129,140,246,.06),transparent 45%),
+    linear-gradient(180deg,#dde3ee,var(--pro-bg));
+}
+
+/* ===== 設定 ===== */
 #settingBtn{
-  width:auto;height:auto;border-radius:8px;background:#6366f1;color:#fff;
-  font-size:16px;padding:6px 12px;margin-left:8px;display:inline-block;
+  width:auto;
+  height:auto;
+  border-radius:14px;
+  background:linear-gradient(155deg,#a78bfa,#6366f1 40%,#4f46e5)!important;
+  color:#fff!important;
+  font-size:19px;
+  padding:11px 18px!important;
+  margin-left:8px;
+  display:inline-block;
+  cursor:pointer;
+  box-shadow:
+    0 6px 24px rgba(99,102,241,.42),
+    inset 0 1px 0 rgba(255,255,255,.2)!important;
+  border:1px solid rgba(255,255,255,.28);
+  vertical-align:middle;
+  line-height:1;
+  transition:filter .18s ease,transform .12s ease!important;
 }
+#settingBtn:hover{filter:brightness(1.1);transform:scale(1.04)}
 
-/* ===== 設定パネル ===== */
 #settingPanel{
-  position:fixed;left:50%;bottom:90px;transform:translateX(-50%);
-  width:280px;background:#fff;border-radius:14px;padding:14px;
-  box-shadow:0 10px 25px rgba(0,0,0,0.35);
-  z-index:10001;display:none;
+  position:fixed;
+  left:50%;
+  bottom:90px;
+  transform:translateX(-50%);
+  width:min(340px,calc(100vw - 28px));
+  background:linear-gradient(180deg,#ffffff,#f5f7fd);
+  border-radius:calc(var(--pro-radius) + 4px);
+  padding:22px;
+  border:1px solid rgba(99,102,241,.14);
+  box-shadow:
+    0 28px 64px rgba(15,23,42,.28),
+    0 0 0 1px rgba(255,255,255,.6) inset;
+  z-index:10001;
+  display:none;
 }
-.setRow{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+#settingPanel h3{
+  font-family:var(--pro-display);
+  font-size:.95rem;
+  letter-spacing:-.02em;
+  margin:8px 0 4px;
+}
+.setRow{display:flex;justify-content:space-between;align-items:center;margin:12px 0;gap:10px}
 
-/* ===== 上部：支払いバッジ表示（タイトル付近） ===== */
-#topPaidBadges, #topMiscBadges{
+#settingPanel select{
+  font-family:inherit;
+  font-size:13px;
+  font-weight:500;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--pro-border);
+  background:#f8fafc;
+  color:var(--pro-ink);
+}
+#settingPanel input[type="color"]{
+  width:48px;height:36px;padding:4px;border-radius:8px;border:1px solid var(--pro-border);cursor:pointer;
+}
+body.dark #settingPanel select{
+  background:#0f172a;
+  color:#e5e7eb;
+  border-color:rgba(255,255,255,0.15);
+}
+
+#topPaidBadges,#topMiscBadges{
   display:flex;
   flex-wrap:wrap;
-  gap:6px;
+  gap:8px;
   align-items:center;
-  margin:6px 0 10px;
+  margin:4px 0 12px;
 }
 .badge{
   display:inline-flex;
   align-items:center;
   gap:6px;
-  padding:4px 8px;
+  padding:6px 11px;
   border-radius:999px;
-  font-size:12px;
-  line-height:1;
-  border:1px solid rgba(0,0,0,0.12);
-  background:#f3f4f6;
-  color:#111827;
+  font-size:11px;
+  font-weight:600;
+  line-height:1.2;
+  border:1px solid var(--pro-border);
+  background:#f8fafc;
+  color:var(--pro-ink);
   user-select:none;
 }
 .badge.ok{
-  background:#dcfce7;
-  border-color:rgba(34,197,94,0.45);
+  background:linear-gradient(180deg,#ecfdf5,#d1fae5);
+  border-color:rgba(34,197,94,0.35);
   color:#14532d;
-  font-weight:700;
 }
 .badge.ng{
-  background:#fee2e2;
-  border-color:rgba(239,68,68,0.45);
+  background:linear-gradient(180deg,#fef2f2,#fecaca);
+  border-color:rgba(239,68,68,0.35);
   color:#7f1d1d;
-  font-weight:700;
 }
 .badge.neu{
-  background:#e0f2fe;
-  border-color:rgba(59,130,246,0.35);
+  background:linear-gradient(180deg,#f0f9ff,#e0f2fe);
+  border-color:rgba(59,130,246,0.3);
   color:#0c4a6e;
-  font-weight:700;
 }
 .badge .dot{
-  width:8px;
-  height:8px;
+  width:7px;
+  height:7px;
   border-radius:50%;
   background:currentColor;
-  opacity:0.9;
+  opacity:0.85;
 }
 
-/* ===== 下メモバー（常時表示）===== */
 #bottomMemoBar{
   position:fixed;
   left:0;
   right:0;
   bottom:0;
-  height:72px;
-  background:#ffffff;
-  border-top:2px solid rgba(0,0,0,0.12);
-  box-shadow:0 -6px 18px rgba(0,0,0,0.12);
+  height:76px;
+  background:rgba(255,255,255,0.92);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--pro-border);
+  box-shadow:0 -8px 32px rgba(15,23,42,0.08);
   z-index:20000;
   display:flex;
-  gap:8px;
-  padding:8px;
+  gap:10px;
+  padding:10px 12px;
   box-sizing:border-box;
   overscroll-behavior:contain;
 }
 #bottomMemoInput{
   flex:1;
   resize:none;
-  border:1px solid rgba(0,0,0,0.18);
-  border-radius:10px;
-  padding:8px;
+  border:1px solid var(--pro-border);
+  border-radius:12px;
+  padding:10px 12px;
   font-size:14px;
   outline:none;
   margin:0;
+  background:#f8fafc;
 }
 #bottomMemoFullBtn{
-  width:76px;
+  width:84px;
   border:none;
-  border-radius:12px;
-  background:#3b82f6;
+  border-radius:14px;
+  background:linear-gradient(155deg,#a78bfa,#6366f1 45%,#4f46e5);
   color:#fff;
-  font-weight:700;
+  font-weight:800;
+  font-family:var(--pro-display);
   font-size:14px;
+  letter-spacing:.04em;
   margin:0;
+  box-shadow:0 4px 16px rgba(79,70,229,.38),inset 0 1px 0 rgba(255,255,255,.22);
 }
 
-/* 下バー分だけ本文が隠れないように余白 */
-.page-bottom-pad{
-  height:86px;
-}
+.page-bottom-pad{height:88px}
 
-/* ===== 全面メモ（オーバーレイ）===== */
 #fullMemoOverlay{
   position:fixed;
   inset:0;
-  background:#ffffff;
+  background:#fff;
   z-index:999999;
   display:none;
   flex-direction:column;
 }
 #fullMemoHeader{
-  height:52px;
-  background:#3b82f6;
+  height:54px;
+  background:linear-gradient(135deg,#1e293b,#312e81);
   color:#fff;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:0 12px;
+  padding:0 14px;
   font-weight:700;
   box-sizing:border-box;
 }
@@ -172,11 +560,11 @@ body.past-edit{background:#eef1f5}
   gap:10px;
 }
 #fullMemoCloseBtn{
-  background:#ef4444;
+  background:#dc2626;
   color:#fff;
   border:none;
   border-radius:10px;
-  padding:6px 12px;
+  padding:8px 14px;
   font-size:16px;
   margin:0;
 }
@@ -184,50 +572,103 @@ body.past-edit{background:#eef1f5}
   flex:1;
   border:none;
   outline:none;
-  padding:12px;
+  padding:16px;
   font-size:16px;
   resize:none;
   margin:0;
   box-sizing:border-box;
+  font-family:inherit;
 }
 
-/* ===== ダーク時の下バー見やすさ ===== */
-body.dark #bottomMemoBar{background:#1e293b;border-top:2px solid rgba(255,255,255,0.12)}
-body.dark #bottomMemoInput{background:#0f172a;color:#e5e7eb;border:1px solid rgba(255,255,255,0.18)}
-body.dark #fullMemoOverlay{background:#0f172a}
-body.dark #fullMemoInput{background:#0f172a;color:#e5e7eb}
-body.dark .badge{border-color:rgba(255,255,255,0.16)}
-/* ===== ダーク時：文字が見えない問題 修正 ===== */
-body.dark { color:#e5e7eb; }
-body.dark .small { color:#cbd5e1; }
-
-/* section内のテキスト */
-body.dark .section { color:#e5e7eb; }
-
-/* 入力欄（重要） */
+/* ===== ダーク ===== */
+body.dark{
+  color:#e5e7eb;
+  --pro-bg:#0b1120;
+  --pro-surface:#151c2e;
+  --pro-ink:#e8edf5;
+  --pro-ink-muted:#94a3b8;
+  --pro-border:rgba(248,250,252,0.08);
+}
+body.dark{background-image:
+  radial-gradient(ellipse at 80% 0%,rgba(99,102,241,0.12),transparent 45%),
+  radial-gradient(ellipse at 0% 100%,rgba(14,165,233,0.08),transparent 40%);
+}
+body.dark .app-header{
+  background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);
+}
+body.dark .section{
+  background:var(--pro-surface);
+  border-color:var(--pro-border);
+}
 body.dark input,
 body.dark textarea{
   background:#0f172a;
   color:#e5e7eb;
-  border:1px solid rgba(255,255,255,0.18);
+  border:1px solid rgba(255,255,255,0.12);
+}
+body.dark input:focus,
+body.dark textarea:focus{
+  border-color:rgba(129,140,248,0.5);
+  box-shadow:0 0 0 3px rgba(99,102,241,0.2);
+}
+body.dark .small{color:#94a3b8}
+body.dark .section{color:#e5e7eb}
+body.dark #bottomMemoBar{
+  background:rgba(15,23,42,0.92);
+  border-top-color:rgba(255,255,255,0.08);
+}
+body.dark #bottomMemoInput{
+  background:#0f172a;
+  color:#e5e7eb;
+  border:1px solid rgba(255,255,255,0.12);
+}
+body.dark #fullMemoOverlay{background:#0f172a}
+body.dark #fullMemoInput{background:#0f172a;color:#e5e7eb}
+body.dark .badge{border-color:rgba(255,255,255,0.1)}
+body.dark .day{color:#0f172a}
+body.dark .checked{color:#fff}
+body.dark #monthLabel{color:#e5e7eb}
+body.dark #editDateLabel{color:#94a3b8!important}
+body.dark #topPaidBadges .badge{color:#111827}
+body.dark #topMiscBadges .badge{color:#111827}
+body.dark #settingPanel{
+  background:linear-gradient(180deg,#1e293b,#151c2e);
+  border-color:rgba(129,140,248,.2);
+  box-shadow:
+    0 28px 64px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.dark #chart{
+  background:linear-gradient(145deg,#1e293b,#1a1840);
+  box-shadow:0 14px 44px -10px rgba(129,140,248,.25),inset 0 1px 0 rgba(255,255,255,.05);
+}
+body.dark .section::before{opacity:.75}
+body.dark #titleH1{
+  background:linear-gradient(105deg,#fff 5%,#c7d2fe 40%,#a5b4fc 90%);
+  -webkit-background-clip:text;
+  background-clip:text;
 }
 
-/* カレンダー数字 */
-body.dark .day{ color:#0f172a; } /* 日付セルは淡色背景なので黒寄り */
-body.dark .checked{ color:#ffffff; }
-
-/* 月タイトルとか */
-body.dark #monthLabel{ color:#e5e7eb; }
-body.dark #editDateLabel{ color:#cbd5e1; }
-body.dark #topPaidBadges .badge{ color:#111827; } /* バッジ背景が明るいので黒文字 */
-body.dark #topMiscBadges .badge{ color:#111827; }
+@media (prefers-reduced-motion:reduce){
+  .app-header::before,.app-header::after,
+  .edition-badge{animation:none!important}
+  .section,.day,button{transition-duration:.15s!important}
+}
 </style>
 </head>
 
 <body>
-<h1 id="titleH1">📘 日記・家計アプリ</h1>
-<div id="editDateLabel" class="small" style="margin-bottom:4px;"></div>
 
+<header class="app-header">
+  <div class="header-brand">
+    <span class="edition-badge">PRO</span>
+    <p class="app-tagline">日記 × 家計を、このひとつの画面で</p>
+  </div>
+  <h1 id="titleH1">📘 日記・家計 Pro</h1>
+  <div id="editDateLabel" class="small" style="margin-bottom:4px;"></div>
+</header>
+
+<div class="app-container">
 <!-- ★ ここに「家賃などの支払いチェック表示」を出す -->
 <div id="topPaidBadges" class="small"></div>
 
@@ -264,6 +705,15 @@ body.dark #topMiscBadges .badge{ color:#111827; }
 
   <input id="costName" placeholder="カテゴリ">
   <input id="costValue" placeholder="金額">
+  <div class="receipt-scan-wrap" style="margin-top:8px;">
+    <input type="file" accept="image/*" capture="environment" id="receiptInput" style="display:none">
+
+    <button type="button"
+      onclick="document.getElementById('receiptInput').click()"
+      style="width:100%;padding:10px;font-size:16px;background:#16a34a;">
+      📸 レシート読み取り
+    </button>
+  </div>
   <button onclick="addCostButton()">追加</button>
   <button class="red" onclick="clearTodayCosts()">🧹 今日の変動費をクリア</button>
   <div id="costLog"></div>
@@ -322,6 +772,7 @@ body.dark #topMiscBadges .badge{ color:#111827; }
 
 <!-- ページ下余白（下メモバーに隠れないように） -->
 <div class="page-bottom-pad"></div>
+</div><!-- /.app-container -->
 
 <!-- ===== 下メモバー ===== -->
 <div id="bottomMemoBar" aria-label="下メモバー">
@@ -390,7 +841,191 @@ function localMonthKey(d){
 const todayKey = ()=> localDateKey(current);
 const monthKey = ()=> localMonthKey(current);
 
-let data = JSON.parse(localStorage.getItem("appData")||"{}");
+let data = {}; // IndexedDB(DiaryLedgerDB)から起動時に非同期ロード
+
+/* ===============================
+   IndexedDB 完全ローカル保存構成
+   DB名: DiaryLedgerDB
+   ストア名: appStore
+   外部API不要・完全オフライン対応
+=============================== */
+
+/* --- メモリfallback（IndexedDB未対応時のみ使用）
+   ⚠️ 注意: メモリ保存のため、ページを閉じるとデータは消えます。
+   永続保存ではありません。IndexedDB対応ブラウザでのみ永続保存されます。
+--- */
+const _memoryStore = {};
+
+/* --- IndexedDB Promise ラッパー --- */
+let _db = null;
+
+function initDB() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) {
+      console.warn("IndexedDB未対応 → メモリfallback使用");
+      resolve(null);
+      return;
+    }
+    try {
+      const req = indexedDB.open("DiaryLedgerDB", 1);
+
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains("appStore")) {
+          db.createObjectStore("appStore", { keyPath: "key" });
+        }
+      };
+
+      req.onsuccess = (e) => {
+        _db = e.target.result;
+        resolve(_db);
+      };
+
+      req.onerror = (e) => {
+        console.warn("IndexedDB open失敗 → メモリfallback使用", e.target.error);
+        resolve(null);
+      };
+
+      req.onblocked = () => {
+        console.warn("IndexedDB blocked → メモリfallback使用");
+        resolve(null);
+      };
+    } catch(e) {
+      console.warn("IndexedDB例外 → メモリfallback使用", e);
+      resolve(null);
+    }
+  });
+}
+
+/* --- storageAPI: IndexedDB / メモリfallback --- */
+const storageAPI = {
+  async get(key) {
+    if (!_db) {
+      return (_memoryStore[key] !== undefined) ? _memoryStore[key] : null;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = _db.transaction("appStore", "readonly");
+        const store = tx.objectStore("appStore");
+        const req = store.get(key);
+        req.onsuccess = () => {
+          const rec = req.result;
+          resolve((rec && rec.value !== undefined) ? rec.value : null);
+        };
+        req.onerror = () => resolve(null);
+      } catch(e) {
+        resolve(null);
+      }
+    });
+  },
+
+  async set(key, value) {
+    if (!_db) {
+      _memoryStore[key] = value;
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = _db.transaction("appStore", "readwrite");
+        const store = tx.objectStore("appStore");
+        const req = store.put({ key, value });
+        req.onsuccess = () => resolve();
+        req.onerror = () => {
+          _memoryStore[key] = value;
+          resolve();
+        };
+      } catch(e) {
+        _memoryStore[key] = value;
+        resolve();
+      }
+    });
+  },
+
+  async remove(key) {
+    if (!_db) {
+      delete _memoryStore[key];
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = _db.transaction("appStore", "readwrite");
+        const store = tx.objectStore("appStore");
+        const req = store.delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => {
+          delete _memoryStore[key];
+          resolve();
+        };
+      } catch(e) {
+        delete _memoryStore[key];
+        resolve();
+      }
+    });
+  }
+};
+
+let _themeCache = {
+  appThemePreset: "light",
+  theme_bg: "#f4f6f8",
+  theme_bottomMemo: "#ffffff",
+  bottomQuickMemo: ""
+};
+
+async function saveData() {
+  try {
+    await storageAPI.set("appData", JSON.stringify(data));
+  } catch(e) {
+    console.error("saveData失敗:", e);
+  }
+}
+
+async function initApp() {
+  // appData読み込み
+  try {
+    const raw = await storageAPI.get("appData");
+    if (raw) {
+      data = JSON.parse(raw);
+    }
+  } catch(e) {}
+
+  // デフォルト値補完
+  data._paidStatus ??= {};
+  data._monthly ??= {};
+  data.diaryBtns ??= [];
+  data.costBtns ??= [];
+  data.fixedBtns ??= [];
+  data._globalMemo ??= [""];
+  data.miscBtns ??= [];
+  data._miscStatus ??= {};
+  data._income ??= {};
+  data._savingTotal ??= 0;
+  data._savingLog ??= {};
+  data._fixedPaidDate ??= {};
+  data._miscPaidDate ??= {};
+
+  // テーマ系読み込み
+  const themeKeys = ["appThemePreset","theme_bg","theme_bottomMemo","bottomQuickMemo"];
+  for (const k of themeKeys) {
+    try {
+      const v = await storageAPI.get(k);
+      if (v != null) _themeCache[k] = v;
+    } catch(e) {}
+  }
+
+  // テーマ適用
+  const preset = _themeCache.appThemePreset || "light";
+  await applyThemePreset(preset);
+  applyCustomColors();
+
+  // bottomMemo復元
+  const bm = document.getElementById("bottomMemoInput");
+  const fm = document.getElementById("fullMemoInput");
+  if(bm) bm.value = _themeCache.bottomQuickMemo || "";
+  if(fm) fm.value = _themeCache.bottomQuickMemo || "";
+
+  renderAll();
+}
+
 data._paidStatus ??= {};
 data._monthly ??= {};
 data.diaryBtns ??= [];
@@ -539,10 +1174,10 @@ function renderDiaryButtons(){
     diaryButtons.append(b,d);
   });
 }
-function autoSaveDiary(){
+async function autoSaveDiary(){
   const k=ensureToday();
   data[k].diary = diary.value;
-  localStorage.setItem("appData", JSON.stringify(data));
+  await saveData();
 }
 
 /* ===============================
@@ -611,12 +1246,12 @@ function addMiscItem(){
   renderMisc();
   save(true);
 }
-function toggleMisc(name){
+async function toggleMisc(name){
   if(!name) return;
   data._miscStatus ??= {};
   if(data._miscStatus[name]) delete data._miscStatus[name];
   else data._miscStatus[name]=true;
-  localStorage.setItem("appData", JSON.stringify(data));
+  await saveData();
   renderMisc();
   renderTopMiscBadges();
 }
@@ -726,12 +1361,12 @@ function clearTodayFixed(){
 /* ===============================
    支払いチェック（固定費）
 =============================== */
-function toggleFixedPaid(name){
+async function toggleFixedPaid(name){
   const mk=monthKey();
   data._paidStatus[mk] ??= {};
   if(data._paidStatus[mk][name]) delete data._paidStatus[mk][name];
   else data._paidStatus[mk][name]=true;
-  localStorage.setItem("appData", JSON.stringify(data));
+  await saveData();
   renderPartial();
 }
 function renderFixedStatus(){
@@ -872,16 +1507,16 @@ function renderChart(){
   const max=Math.max(cost,fixed,1);
   const scale=120/max;
 
-  ctx.fillStyle="#3b82f6";
+  ctx.fillStyle="#4f46e5";
   const ch=cost*scale;
   ctx.fillRect(50,150-ch,40,ch);
-  ctx.fillStyle="#000";
+  ctx.fillStyle="#0f172a";
   ctx.fillText(cost+"円",50,150-ch-5);
 
   ctx.fillStyle="#22c55e";
   const fh=fixed*scale;
   ctx.fillRect(130,150-fh,40,fh);
-  ctx.fillStyle="#000";
+  ctx.fillStyle="#0f172a";
   ctx.fillText(fixed+"円",130,150-fh-5);
 
   ctx.fillText("変動",50,165);
@@ -896,7 +1531,7 @@ function addMemo(){
   renderMemos();
   save();
 }
-function renderMemos(){
+async function renderMemos(){
   memos.innerHTML="";
   data._globalMemo.forEach((m,i)=>{
     const wrap=document.createElement("div");
@@ -904,9 +1539,9 @@ function renderMemos(){
 
     const ta=document.createElement("textarea");
     ta.value=m;
-    ta.oninput=()=>{
+    ta.oninput=async ()=>{
       data._globalMemo[i]=ta.value;
-      localStorage.setItem("appData", JSON.stringify(data));
+      await saveData();
     };
 
     const copy=document.createElement("button");
@@ -953,8 +1588,8 @@ function exportCSV(){
 /* ===============================
    保存・バックアップ
 =============================== */
-function save(noCalendar){
-  localStorage.setItem("appData", JSON.stringify(data));
+async function save(noCalendar){
+  await saveData();
   if(noCalendar){
     renderPartial();
   }else{
@@ -963,9 +1598,9 @@ function save(noCalendar){
 }
 
 /* ① 手動保存＝ファイルに書き出し（復元前提） */
-function manualSaveToday(){
+async function manualSaveToday(){
   ensureToday();
-  localStorage.setItem("appData", JSON.stringify(data));
+  await saveData();
   downloadBackupJSON();
   showSaveToast("✔ 保存してバックアップを書き出しました");
 }
@@ -985,7 +1620,7 @@ function downloadBackupJSON(){
 /* ===============================
    クリア
 =============================== */
-function clearTodayAll(){
+async function clearTodayAll(){
   const k=todayKey();
   const mk=monthKey();
   if(!confirm("今日のデータを全て削除しますか？")) return;
@@ -1001,7 +1636,7 @@ function clearTodayAll(){
     Object.values(d.fixed||{}).forEach(v=> fixedSum+=(+v||0));
   });
   data._monthly[mk]={cost:costSum, fixed:fixedSum};
-  localStorage.setItem("appData", JSON.stringify(data));
+  await saveData();
   renderAll();
 }
 
@@ -1035,13 +1670,15 @@ function showSaveToast(msg){
     t.style.bottom="110px";
     t.style.left="50%";
     t.style.transform="translateX(-50%)";
-    t.style.background="#16a34a";
+    t.style.background="linear-gradient(155deg,#34d399,#059669,#047857)";
     t.style.color="#fff";
-    t.style.padding="10px 18px";
-    t.style.borderRadius="12px";
-    t.style.boxShadow="0 4px 12px rgba(0,0,0,.25)";
+    t.style.padding="14px 24px";
+    t.style.borderRadius="16px";
+    t.style.boxShadow="0 16px 40px rgba(22,163,74,.42),inset 0 1px 0 rgba(255,255,255,.25)";
+    t.style.border="1px solid rgba(255,255,255,.3)";
     t.style.zIndex="99999";
-    t.style.fontWeight="bold";
+    t.style.fontWeight="700";
+    t.style.fontFamily="'Outfit',system-ui,sans-serif";
     t.style.opacity="0";
     t.style.transition="opacity .25s";
     document.body.appendChild(t);
@@ -1058,13 +1695,33 @@ function escapeHtml(s){
    テーマ（プリセット＋色カスタム）
 =============================== */
 const THEMES = {
-  light:{body:"#f4f6f8", section:"#ffffff", text:"#000000", button:"#3b82f6"},
-  dark :{body:"#0f172a", section:"#1e293b", text:"#e5e7eb", button:"#2563eb"},
-  green:{body:"#ecfdf5", section:"#d1fae5", text:"#064e3b", button:"#10b981"},
-  pink :{body:"#fff1f2", section:"#ffe4e6", text:"#7f1d1d", button:"#f43f5e"}
+  light:{
+    body:"#e4e9f3",
+    section:"linear-gradient(165deg,#ffffff,#f8fafc)",
+    text:"#0f172a",
+    button:"linear-gradient(165deg,#818cf8,#4f46e5,#4338ca)"
+  },
+  dark:{
+    body:"#0b1120",
+    section:"linear-gradient(165deg,#1a2235,#151c2e)",
+    text:"#e8edf5",
+    button:"linear-gradient(165deg,#818cf8,#6366f1,#4f46e5)"
+  },
+  green:{
+    body:"#ecfdf5",
+    section:"linear-gradient(165deg,#ecfdf5,#d1fae5)",
+    text:"#064e3b",
+    button:"linear-gradient(165deg,#34d399,#059669,#047857)"
+  },
+  pink:{
+    body:"#fff1f2",
+    section:"linear-gradient(165deg,#fff1f2,#ffe4e6)",
+    text:"#7f1d1d",
+    button:"linear-gradient(165deg,#fb7185,#e11d48,#be123c)"
+  }
 };
 
-function applyThemePreset(name){
+async function applyThemePreset(name){
   const t=THEMES[name];
   if(!t) return;
 
@@ -1084,15 +1741,15 @@ function applyThemePreset(name){
   if(name==="dark") document.body.classList.add("dark");
   else document.body.classList.remove("dark");
 
-  localStorage.setItem("appThemePreset", name);
+  try { await storageAPI.set("appThemePreset", name); } catch(e) { console.warn("テーマ保存失敗:", e); }
 }
 
 /* カスタム色（背景と下メモ） */
 function applyCustomColors(){
-  const bg=localStorage.getItem("theme_bg");
+  const bg=_themeCache.theme_bg;
   if(bg) document.body.style.background=bg;
 
-  const bottom=localStorage.getItem("theme_bottomMemo");
+  const bottom=_themeCache.theme_bottomMemo;
   if(bottom){
     const bar=document.getElementById("bottomMemoBar");
     if(bar) bar.style.background=bottom;
@@ -1112,18 +1769,18 @@ function applyCustomColors(){
 
   const KEY="bottomQuickMemo";
 
-  function syncSave(v){
+  async function syncSave(v){
     barInput.value = v;
     fullInput.value = v;
-    localStorage.setItem(KEY, v);
+    try { await storageAPI.set("bottomQuickMemo", v); } catch(e) { console.warn("メモ保存失敗:", e); }
   }
 
-  const saved = localStorage.getItem(KEY) || "";
+  const saved = _themeCache.bottomQuickMemo || "";
   barInput.value = saved;
   fullInput.value = saved;
 
-  barInput.addEventListener("input", ()=> syncSave(barInput.value));
-  fullInput.addEventListener("input", ()=> syncSave(fullInput.value));
+  barInput.addEventListener("input", async ()=> { await syncSave(barInput.value); });
+  fullInput.addEventListener("input", async ()=> { await syncSave(fullInput.value); });
 
   function openFull(){
     overlay.style.display="flex";
@@ -1163,18 +1820,20 @@ function applyCustomColors(){
   settingBtn.onclick=()=> panel.style.display = (panel.style.display==="block"?"none":"block");
   closeBtn.onclick=()=> panel.style.display="none";
 
-  themeSelect.onchange=()=>{
-    applyThemePreset(themeSelect.value);
+  themeSelect.onchange=async ()=>{
+    await applyThemePreset(themeSelect.value);
     applyCustomColors();
   };
 
-  bgPicker.onchange=()=>{
-    localStorage.setItem("theme_bg", bgPicker.value);
+  bgPicker.onchange=async ()=>{
+    _themeCache.theme_bg=bgPicker.value;
+    try { await storageAPI.set("theme_bg", bgPicker.value); } catch(e) { console.warn("背景色保存失敗:", e); }
     applyCustomColors();
   };
 
-  bottomPicker.onchange=()=>{
-    localStorage.setItem("theme_bottomMemo", bottomPicker.value);
+  bottomPicker.onchange=async ()=>{
+    _themeCache.theme_bottomMemo=bottomPicker.value;
+    try { await storageAPI.set("theme_bottomMemo", bottomPicker.value); } catch(e) { console.warn("下メモ色保存失敗:", e); }
     applyCustomColors();
   };
 
@@ -1187,7 +1846,7 @@ function applyCustomColors(){
     if(!confirm("復元します。現在のデータは上書きされます。よろしいですか？")) return;
 
     const reader=new FileReader();
-    reader.onload=()=>{
+    reader.onload=async ()=>{
       try{
         const obj=JSON.parse(String(reader.result||""));
         if(typeof obj!=="object" || !obj){
@@ -1205,7 +1864,7 @@ function applyCustomColors(){
         data.miscBtns ??= [];
         data._miscStatus ??= {};
 
-        localStorage.setItem("appData", JSON.stringify(data));
+        await saveData();
         showSaveToast("✔ 復元しました");
         panel.style.display="none";
         renderAll();
@@ -1216,14 +1875,11 @@ function applyCustomColors(){
     reader.readAsText(file,"utf-8");
   };
 
+  // 起動時ロードは initApp() で処理済みのため不要
   window.addEventListener("load",()=>{
-    const preset=localStorage.getItem("appThemePreset")||"light";
-    themeSelect.value=preset;
-
-    const bg=localStorage.getItem("theme_bg")||"#f4f6f8";
-    const bottom=localStorage.getItem("theme_bottomMemo")||"#ffffff";
-    bgPicker.value=bg;
-    bottomPicker.value=bottom;
+    themeSelect.value=_themeCache.appThemePreset||"light";
+    bgPicker.value=_themeCache.theme_bg||"#f4f6f8";
+    bottomPicker.value=_themeCache.theme_bottomMemo||"#ffffff";
   });
 })();
 
@@ -1285,15 +1941,21 @@ function renderAll(){
 /* ===============================
    起動時テーマ適用
 =============================== */
-window.addEventListener("load",()=>{
-  const preset=localStorage.getItem("appThemePreset")||"light";
-  applyThemePreset(preset);
-  applyCustomColors();
-
-  renderAll();
-
-  // ★ 勝手にバックアップダウンロードしない（呼ばない）
-  // autoBackupOncePerDay();
+/* ===============================
+   起動順序:
+   IndexedDB初期化 → データロード → UI描画 → イベント登録
+=============================== */
+window.addEventListener("load", async () => {
+  try {
+    await initDB();
+  } catch(e) {
+    console.warn("initDB例外:", e);
+  }
+  try {
+    await initApp();
+  } catch(e) {
+    console.error("initApp例外:", e);
+  }
 });
 </script>
 
@@ -1301,6 +1963,7 @@ window.addEventListener("load",()=>{
 /* ===============================
    PWA: Service Worker 登録
 =============================== */
+/* Service Worker: 開発中のため無効化
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js')
@@ -1308,6 +1971,7 @@ if ('serviceWorker' in navigator) {
       .catch(err => console.log("SW失敗", err));
   });
 }
+*/
 </script>
 <script>
 /* ===============================
@@ -1336,7 +2000,15 @@ data._miscPaidDate ??= {};  // 雑費購入日記録
     <p>残金: <b id="liveBalance">0</b> 円</p>
     <p>累計貯金: <b id="savingTotalView">0</b> 円</p>
   `;
-  document.body.insertBefore(box, document.body.children[3]);
+  const misc=document.getElementById("topMiscBadges");
+  const ac=document.querySelector(".app-container");
+  if(misc&&misc.parentNode){
+    misc.parentNode.insertBefore(box,misc);
+  }else if(ac){
+    ac.insertBefore(box,ac.firstChild);
+  }else{
+    document.body.appendChild(box);
+  }
 })();
 
 /* ===============================
@@ -1408,7 +2080,7 @@ function calculateBalance(){
    月末自動貯金
 =============================== */
 
-function autoMonthlySaving(balance){
+async function autoMonthlySaving(balance){
   const now=new Date();
   const lastDay=new Date(now.getFullYear(), now.getMonth()+1,0).getDate();
   const mk=monthKey();
@@ -1418,7 +2090,7 @@ function autoMonthlySaving(balance){
       data._savingTotal += balance;
     }
     data._savingLog[mk]=true;
-    localStorage.setItem("appData", JSON.stringify(data));
+    await saveData();
   }
 }
 
@@ -1535,6 +2207,155 @@ renderPartial = function(){
 
 
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+<script>
+/* レシート OCR → costValue（Tesseract 読み込み後） */
+(function(){
+  const receiptInput=document.getElementById("receiptInput");
+  if(!receiptInput) return;
+
+  function extractPrice(text){
+    text=text.replace(/[０-９]/g,s=>
+      String.fromCharCode(s.charCodeAt(0)-65248)
+    );
+
+    const lines=text.split("\n");
+
+    for(let line of lines){
+      if(/合計|TOTAL|計/i.test(line)){
+        const match=line.match(/\d{3,}/);
+        if(match) return parseInt(match[0],10);
+      }
+    }
+
+    const nums=text.match(/\d{3,}/g);
+    if(!nums) return null;
+
+    return Math.max(...nums.map(n=>parseInt(n,10)));
+  }
+
+  async function resizeImage(file){
+    return new Promise((resolve)=>{
+      const img=new Image();
+      const reader=new FileReader();
+
+      reader.onload=(e)=>{
+        img.onload=()=>{
+          try{
+            const canvas=document.createElement("canvas");
+
+            const maxWidth=800;
+            const scale=Math.min(maxWidth/img.width,1);
+
+            canvas.width=Math.floor(img.width*scale);
+            canvas.height=Math.floor(img.height*scale);
+
+            const ctx=canvas.getContext("2d");
+            ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+            canvas.toBlob((blob)=>{
+              if(blob){
+                resolve(blob);
+              }else{
+                console.warn("toBlob失敗 → 元画像使用");
+                resolve(file);
+              }
+            },"image/jpeg",0.7);
+
+          }catch(err){
+            console.error("resizeエラー",err);
+            resolve(file);
+          }
+        };
+
+        img.onerror=()=>{
+          console.warn("画像読み込み失敗 → 元画像使用");
+          resolve(file);
+        };
+
+        img.src=e.target.result;
+      };
+
+      reader.onerror=()=>{
+        console.warn("FileReader失敗 → 元画像使用");
+        resolve(file);
+      };
+
+      reader.readAsDataURL(file);
+    });
+  }
+
+  receiptInput.addEventListener("change", async (e) => {
+    const file=e.target.files?.[0];
+    if(!file){
+      e.target.value="";
+      return;
+    }
+    const isImage=
+      file.type.startsWith("image/")||
+      file.name.match(/\.(jpg|jpeg|png|webp)$/i);
+
+    if(!isImage){
+      alert("画像ファイルを選択してください");
+      e.target.value="";
+      return;
+    }
+    try{
+      if(typeof Tesseract==="undefined"){
+        showSaveToast("⚠️ OCRライブラリを読み込めていません");
+        return;
+      }
+      showSaveToast("📸 解析中...");
+
+      const resized=await resizeImage(file);
+
+      console.log("ファイル:", file);
+      console.log("type:", file.type);
+      console.log("name:", file.name);
+
+      console.log("OCR開始");
+      const { data:{ text } }=await Tesseract.recognize(
+        resized,
+        "eng",
+        {
+          logger:m=>console.log(m)
+        }
+      );
+      console.log("OCR成功");
+      console.log("OCR結果:",text);
+
+      const price=extractPrice(text);
+
+      if(price){
+        document.getElementById("costValue").value=price;
+        showSaveToast("💰 "+price+"円 読み取り完了");
+      }else{
+        showSaveToast("⚠️ 金額が見つかりません");
+      }
+    }catch(err){
+      console.error("OCRエラー詳細:", err);
+      alert("OCRエラー: " + (err?.message || JSON.stringify(err)));
+    }finally{
+      console.log("OCR終了");
+      e.target.value="";
+    }
+  });
+})();
+</script>
+
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(() => console.log("SW registered"))
+      .catch(err => console.error(err));
+  });
+}
+</script>
+
 
 </body>
 </html>
